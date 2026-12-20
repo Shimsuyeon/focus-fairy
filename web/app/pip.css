@@ -246,3 +246,40 @@ button:disabled {
 		background: color-mix(in srgb, var(--focusing) 15%, transparent);
 	}
 }
+
+/* 📖 독서 세션 종료 — 쪽수 */
+.page-input {
+	display: flex;
+	gap: 6px;
+}
+
+.page-input input {
+	flex: 1;
+	min-width: 0;
+	padding: 6px 8px;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--card);
+	color: var(--fg);
+	font: inherit;
+	font-size: 16px;
+	font-weight: 700;
+	text-align: center;
+}
+
+.page-input button {
+	flex: none;
+}
+
+.check {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	font-weight: 600;
+}
+
+.hint {
+	color: var(--muted);
+	font-size: 12px;
+}

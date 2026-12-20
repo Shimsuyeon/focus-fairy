@@ -14,6 +14,7 @@ import { getUserTimezoneInfo } from '../commands/settings';
 import { postMessage } from '../utils/slack';
 import { formatTime, formatDuration } from '../utils/format';
 import { SESSION_TAGS } from '../constants/messages';
+import { getBooks, upsertBook, removeBook, parseReadingLabel, formatReadingLabel, normalizeTitle, normalizePage } from '../services/books';
 
 const MAX_MANUAL_DURATION = 24 * 60 * 60 * 1000;
 
@@ -98,17 +99,22 @@ export async function handleApi(request: Request, env: Env, url: URL): Promise<R
 			return getStats(request, env, identity, url);
 		case 'POST /api/goal':
 			return setGoal(request, env, identity);
+		case 'GET /api/books':
+			return json(request, { ok: true, books: await getBooks(env, identity.teamId, identity.userId) });
+		case 'POST /api/books':
+			return saveBook(request, env, identity);
 		default:
 			return apiError(request, 404, 'not_found', '알 수 없는 API예요.');
 	}
 }
 
 async function getSession(request: Request, env: Env, { teamId, userId, teamName, userName }: ApiIdentity): Promise<Response> {
-	const [session, today, channels, lastChannel] = await Promise.all([
+	const [session, today, channels, lastChannel, books] = await Promise.all([
 		getUserSessionState(env, teamId, userId),
 		getUserTodayStats(env, teamId, userId),
 		getRecentChannels(env, teamId, userId),
 		env.STUDY_KV.get(`${teamId}:lastChannel:${userId}`),
+		getBooks(env, teamId, userId),
 	]);
 	const defaultChannelId = channels.some((c) => c.id === lastChannel) ? lastChannel : channels[0]?.id || null;
 	return json(request, {
@@ -120,6 +126,7 @@ async function getSession(request: Request, env: Env, { teamId, userId, teamName
 		channels: channels.map(({ id, name }) => ({ id, name })),
 		defaultChannelId,
 		tags: SESSION_TAGS,
+		books,
 		serverTime: Date.now(),
 	});
 }
@@ -201,6 +208,7 @@ async function resumeSession(request: Request, env: Env, { teamId, userId }: Api
  * 세션 종료.
  * body.duration(ms)을 주면 그 시간으로 기록, 없으면 자동 계산.
  * 자동 계산 시간이 워크스페이스 임계값을 넘으면 기록하지 않고 needsConfirm을 돌려준다 → body.confirm: true 로 재요청.
+ * 독서 세션은 body.reading = { page?, finished?, totalPages? } 로 읽은 쪽을 받아 라벨을 "제목 p쪽 [완독]" 으로 만든다.
  */
 async function endSession(request: Request, env: Env, { teamId, userId, client = 'extension' }: ApiIdentity): Promise<Response> {
 	const checkIn = await env.STUDY_KV.get(`${teamId}:checkin:${userId}`);
@@ -228,6 +236,16 @@ async function endSession(request: Request, env: Env, { teamId, userId, client =
 			pauseDuration: checkin.totalPauseDuration,
 			lunchDeducted,
 		});
+	}
+
+	if (checkin.tag === 'reading' && body.reading && typeof body.reading === 'object') {
+		const reading = body.reading as Record<string, unknown>;
+		const title = parseReadingLabel(checkin.label)?.title;
+		if (title) {
+			const totalPages = normalizePage(reading.totalPages);
+			if (totalPages) await upsertBook(env, teamId, userId, title, { totalPages });
+			checkin.label = formatReadingLabel(title, normalizePage(reading.page), reading.finished === true);
+		}
 	}
 
 	const channelId = checkin.msgChannelId || '';
@@ -261,6 +279,26 @@ async function setGoal(request: Request, env: Env, identity: ApiIdentity): Promi
 		return apiError(request, 400, 'invalid_goal', '목표 시간을 확인해주세요. (최대 744시간)');
 	}
 	return json(request, { ok: true, goalMs });
+}
+
+/** body: { title, totalPages?: number | null, remove?: true } — 책 추가, 전체 쪽수 수정, 삭제 */
+async function saveBook(request: Request, env: Env, { teamId, userId }: ApiIdentity): Promise<Response> {
+	const body = await readBody(request);
+	const title = normalizeTitle(body.title);
+	if (!title) {
+		return apiError(request, 400, 'invalid_title', '책 제목을 입력해주세요.');
+	}
+	if (body.remove === true) {
+		return json(request, { ok: true, books: await removeBook(env, teamId, userId, title) });
+	}
+
+	let totalPages: number | null | undefined;
+	if (body.totalPages === null || body.totalPages === '' || body.totalPages === 0) totalPages = null;
+	else if (body.totalPages !== undefined) {
+		totalPages = normalizePage(body.totalPages);
+		if (!totalPages) return apiError(request, 400, 'invalid_pages', '전체 쪽수를 확인해주세요.');
+	}
+	return json(request, { ok: true, books: await upsertBook(env, teamId, userId, title, { totalPages }) });
 }
 
 async function connectWithCode(request: Request, env: Env): Promise<Response> {

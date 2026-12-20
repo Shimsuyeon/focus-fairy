@@ -402,3 +402,49 @@ button.chip.primary {
 	color: var(--muted);
 	font-variant-numeric: tabular-nums;
 }
+
+/* 📖 독서 */
+.reading-head {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.book-list {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 12px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.book-row {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.book-row .book-line {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.book-row .title {
+	overflow: hidden;
+	font-weight: 600;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.book-row .amount {
+	flex: none;
+	color: var(--muted);
+	font-variant-numeric: tabular-nums;
+}
+
+#reading-finished {
+	margin-top: 12px;
+}

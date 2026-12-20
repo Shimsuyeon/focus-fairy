@@ -21,6 +21,8 @@ import {
 	toStartChannelId,
 	focusedMs,
 	formatDuration,
+	readingTitle,
+	progressText,
 } from './api.js';
 
 const $ = (id) => document.getElementById(id);
@@ -42,6 +44,8 @@ let today = null; // { totalMs, sessionCount }
 let tags = [];
 let selectedTag = ''; // 쉬는 중에 고른 시작 카테고리
 let members = [];
+let books = []; // 독서 카테고리의 책 목록 (최근 순)
+let endReading = null; // 독서 세션 종료 때 입력한 쪽수 — 종료 확인(needsConfirm) 뒤에도 같이 보낸다
 let flash = ''; // 종료 직후 잠깐 보여줄 문구
 let clockTimer = null;
 let setupMode = 'add'; // 'add' | 'edit'
@@ -223,6 +227,7 @@ async function loadSession() {
 	session = sessions[account.id] || null;
 	today = null;
 	members = [];
+	books = [];
 	selectedTag = '';
 	renderSession();
 	renderTeam();
@@ -246,6 +251,7 @@ async function refresh() {
 
 		tags = data.tags || [];
 		today = data.today;
+		books = data.books || [];
 		if (team) members = team.members;
 		await fillChannels(data.channels || [], data.defaultChannelId);
 		await setSession(data.session);
@@ -273,13 +279,13 @@ $('channel').addEventListener('change', () => setChannelChoice(account.id, $('ch
 function renderSession() {
 	const state = session?.state || 'idle';
 	const active = state !== 'idle';
-	const confirming = !$('end-confirm').hidden;
+	const confirming = !$('end-confirm').hidden || !$('reading-end').hidden;
 
 	$('state-label').dataset.state = state;
 	$('state-label').lastElementChild.textContent = flash || STATE_LABEL[state];
 	$('clock').dataset.state = state;
 
-	$('session-plan').textContent = session?.label || '';
+	$('session-plan').textContent = planText();
 	$('session-plan').hidden = !active || !session?.label || !$('edit-form').hidden;
 	$('btn-edit').hidden = !active || !$('edit-form').hidden;
 
@@ -287,6 +293,7 @@ function renderSession() {
 	if (!active) {
 		$('edit-form').hidden = true;
 		$('end-confirm').hidden = true;
+		$('reading-end').hidden = true;
 	}
 
 	$('main-actions').hidden = confirming && active;
@@ -296,6 +303,7 @@ function renderSession() {
 	$('btn-end').hidden = !active;
 
 	renderTags();
+	renderBookForm();
 	tick();
 	clearInterval(clockTimer);
 	if (state === 'focusing') clockTimer = setInterval(tick, 1000);
@@ -361,6 +369,7 @@ $('tags').addEventListener('click', (e) => {
 	if (!session || session.state === 'idle') {
 		selectedTag = selectedTag === value ? '' : value;
 		renderTags();
+		renderBookForm();
 		return;
 	}
 
@@ -425,12 +434,13 @@ $('btn-start').addEventListener('click', (e) =>
 		const data = await api('/api/session/start', {
 			method: 'POST',
 			body: {
-				label: $('plan').value.trim(),
+				label: await startLabel(),
 				tag: selectedTag || undefined,
 				channelId: toStartChannelId($('channel').value),
 			},
 		});
 		$('plan').value = '';
+		$('book-title').value = '';
 		selectedTag = '';
 		await setSession(data.session);
 	})
@@ -473,12 +483,15 @@ $('btn-edit-save').addEventListener('click', (e) =>
 // ---------- 종료 ----------
 
 async function finishEnd(body) {
-	const data = await api('/api/session/end', { method: 'POST', body });
+	const data = await api('/api/session/end', { method: 'POST', body: endReading ? { ...body, reading: endReading } : body });
 	if (data.needsConfirm) {
+		$('reading-end').hidden = true;
 		showEndConfirm(data);
 		return;
 	}
 	$('end-confirm').hidden = true;
+	$('reading-end').hidden = true;
+	endReading = null;
 	flash = `🎉 ${data.durationLabel} 기록 완료!`;
 	setTimeout(() => {
 		flash = '';
@@ -503,7 +516,11 @@ function showEndConfirm(data) {
 	renderSession();
 }
 
-$('btn-end').addEventListener('click', (e) => run(e.currentTarget, () => finishEnd({})));
+$('btn-end').addEventListener('click', (e) => {
+	endReading = null;
+	if (session?.tag === 'reading' && readingTitle(session.label)) showReadingEnd();
+	else run(e.currentTarget, () => finishEnd({}));
+});
 $('btn-end-confirm').addEventListener('click', (e) => run(e.currentTarget, () => finishEnd({ confirm: true })));
 
 $('btn-end-manual').addEventListener('click', (e) =>
@@ -517,7 +534,137 @@ $('btn-end-manual').addEventListener('click', (e) =>
 );
 
 $('btn-end-cancel').addEventListener('click', () => {
+	endReading = null;
 	$('end-confirm').hidden = true;
+	renderSession();
+});
+
+// ---------- 독서 ----------
+
+const NEW_BOOK = '__new__';
+
+const bookOf = (title) => books.find((b) => b.title === title);
+
+function setBar(bar, page, total) {
+	bar.hidden = !(page && total);
+	if (!bar.hidden) bar.firstElementChild.style.width = `${Math.min(100, (page / total) * 100)}%`;
+}
+
+/** 진행 중 계획 — 독서면 책 진행률을 붙인다 */
+function planText() {
+	const label = session?.label || '';
+	if (session?.tag !== 'reading') return label;
+	const book = bookOf(readingTitle(label));
+	const progress = book ? progressText(book.page, book.totalPages) : '';
+	return progress ? `📖 ${label} · ${progress}` : `📖 ${label}`;
+}
+
+/** 쉬는 중 + 📖 독서 → 계획 칸 대신 책 고르기. 읽던 책(완독 전)이 기본 */
+function renderBookForm() {
+	const reading = selectedTag === 'reading';
+	$('book-form').hidden = !reading;
+	$('plan').hidden = reading;
+	if (!reading) return;
+
+	const select = $('book');
+	const previous = select.value;
+	const unfinished = books.filter((b) => !b.finishedAt);
+	select.replaceChildren(
+		...unfinished.map((b) => new Option(b.title, b.title)),
+		...books.filter((b) => b.finishedAt).map((b) => new Option(`✅ ${b.title}`, b.title)),
+		new Option('＋ 새 책', NEW_BOOK)
+	);
+	const keep = previous && [...select.options].some((o) => o.value === previous);
+	select.value = keep ? previous : unfinished[0]?.title || NEW_BOOK;
+	renderBookMeta(!keep);
+}
+
+/** resetTotal: 고른 책이 바뀌었을 때만 전체 쪽수 칸을 채운다 (입력 중인 값 보존) */
+function renderBookMeta(resetTotal = true) {
+	const isNew = $('book').value === NEW_BOOK;
+	const book = isNew ? null : bookOf($('book').value);
+	$('book-title').hidden = !isNew;
+	if (resetTotal) $('book-total').value = book?.totalPages || '';
+	$('book-progress').textContent = isNew ? '' : progressText(book?.page, book?.totalPages) || '아직 기록이 없어요';
+	setBar($('book-bar'), book?.page, book?.totalPages);
+}
+
+$('book').addEventListener('change', () => {
+	renderBookMeta();
+	if ($('book').value === NEW_BOOK) $('book-title').focus();
+});
+
+/** 시작할 계획 — 독서면 고른 책 제목 (새 책·전체 쪽수는 먼저 저장) */
+async function startLabel() {
+	if (selectedTag !== 'reading') return $('plan').value.trim();
+
+	const isNew = $('book').value === NEW_BOOK;
+	const title = (isNew ? $('book-title').value : $('book').value).replace(/\s+/g, ' ').trim();
+	if (!title) throw new Error('읽을 책 제목을 입력해주세요.');
+	const total = Number($('book-total').value) || null;
+	if (isNew || (bookOf(title)?.totalPages || null) !== total) {
+		books = (await api('/api/books', { method: 'POST', body: { title, totalPages: total } })).books;
+	}
+	return title;
+}
+
+/** 독서 세션 종료 — 몇 쪽까지 읽었는지 */
+function showReadingEnd() {
+	const title = readingTitle(session.label);
+	const book = bookOf(title);
+	$('reading-end-title').textContent = `📖 ${title} — 몇 쪽까지 읽었어요?`;
+	$('end-page').value = book?.page || '';
+	$('end-page').dataset.from = book?.finishedAt ? '' : book?.page || '';
+	$('end-finished').checked = false;
+	$('reading-end').hidden = false;
+	renderReadingEnd();
+	renderSession();
+	$('end-page').focus();
+	$('end-page').select();
+}
+
+function renderReadingEnd() {
+	const total = bookOf(readingTitle(session?.label))?.totalPages;
+	const page = Number($('end-page').value) || 0;
+	const from = Number($('end-page').dataset.from) || 0;
+	if (total && page >= total) $('end-finished').checked = true;
+
+	const parts = [];
+	if (page > from) parts.push(`이번에 ${page - from}쪽`);
+	const progress = progressText(page, total);
+	if (progress) parts.push(progress);
+	$('reading-end-progress').textContent = parts.join(' · ');
+	setBar($('end-bar'), page, total);
+}
+
+$('end-page').addEventListener('input', renderReadingEnd);
+
+$('reading-end').addEventListener('click', (e) => {
+	const step = e.target.closest('[data-step]');
+	if (!step) return;
+	$('end-page').value = Math.max(1, (Number($('end-page').value) || 0) + Number(step.dataset.step));
+	renderReadingEnd();
+});
+
+$('btn-reading-save').addEventListener('click', (e) =>
+	run(e.currentTarget, async () => {
+		const raw = $('end-page').value.trim();
+		const page = Number(raw);
+		if (raw && !(Number.isInteger(page) && page > 0)) throw new Error('쪽수를 확인해주세요.');
+		endReading = { page: page || undefined, finished: $('end-finished').checked || undefined };
+		await finishEnd({});
+	})
+);
+
+$('btn-reading-skip').addEventListener('click', (e) =>
+	run(e.currentTarget, async () => {
+		endReading = null;
+		await finishEnd({});
+	})
+);
+
+$('btn-reading-cancel').addEventListener('click', () => {
+	$('reading-end').hidden = true;
 	renderSession();
 });
 

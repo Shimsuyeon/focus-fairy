@@ -8,6 +8,7 @@ import { getUserSessionState, type SessionState } from '../services/session';
 import { getUserName } from '../utils/slack';
 import { getTodayKey, getDateKey } from '../utils/date';
 import { SESSION_TAGS } from '../constants/messages';
+import { pagesRead } from '../services/books';
 
 const MAX_TEAM_MEMBERS = 50;
 const NAME_CACHE_TTL = 24 * 60 * 60; // 초
@@ -96,6 +97,8 @@ export interface MonthStats {
 	totalMs: number;
 	goalMs: number | null;
 	byTag: Record<string, number>;
+	/** 독서: 이 달에 읽은 쪽수, 완독한 책 (완독한 순서) */
+	reading: { pages: number; finished: string[] };
 }
 
 /** 월별 일 단위 집중 시간 (YYYY-MM, 기본 이번 달 KST) */
@@ -114,11 +117,14 @@ export async function getMonthStats(env: Env, { teamId, userId }: ApiIdentity, m
 	]);
 
 	const byTag: Record<string, number> = {};
+	const reading = { pages: 0, finished: [] as string[] };
 	const days = dates.map((date, i) => {
 		const mine = perDay[i].filter((s) => s.userId === userId);
 		for (const s of mine) {
 			const tag = s.tag || 'none';
 			byTag[tag] = (byTag[tag] || 0) + s.duration;
+			reading.pages += pagesRead(s.book);
+			if (s.book?.finished && !reading.finished.includes(s.book.title)) reading.finished.push(s.book.title);
 		}
 		return { date, ms: mine.reduce((sum, s) => sum + s.duration, 0), count: mine.length };
 	});
@@ -130,6 +136,7 @@ export async function getMonthStats(env: Env, { teamId, userId }: ApiIdentity, m
 		totalMs: days.reduce((sum, d) => sum + d.ms, 0),
 		goalMs: goal ? Number(goal) : null,
 		byTag,
+		reading,
 	};
 }
 

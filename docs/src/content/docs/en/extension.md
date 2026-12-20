@@ -70,7 +70,7 @@ If you use focus-fairy in several Slack workspaces, connect each one the same wa
 | State · time | Current session time while focusing, today's total while resting |
 | Edit | Change the plan of the running session |
 | Categories | 📚 Study · 💻 Side project · 📖 Reading · 🏃 Exercise · ✨ Other. Pick one before starting, or tap one while focusing to change it right away |
-| Plan · channel | Write a plan and choose the channel for start/end messages before starting |
+| Plan · channel | Write a plan and choose the channel for start/end messages before starting. For 📖 Reading you [pick a book](#-reading) instead |
 | Focusing together today | Teammates who focused today, their current state and today's time (people focusing now come first) |
 | Buttons | Start / Take a break / Focus again / End |
 
@@ -88,9 +88,21 @@ The team list shows **only the category**, never the plans people wrote.
 | Best day | The day you focused the most this month |
 | Fruits | Days you focused this month and your 🔥 streak |
 | Chart | **Daily** — bars per day, **Cumulative** — running total this month. Hover for each day's values |
+| 📖 Reading | Pages read and books finished this month, progress on the books you're reading |
 | Categories | Time and share per category this month |
 
 Use ‹ › to look at previous months.
+
+### 📖 Reading
+
+For the 📖 Reading category you **pick a book and only enter the page when you finish**, instead of writing a plan.
+
+1. Tap 📖 **Reading** and a **book** list replaces the plan box, with the book you were last reading selected. For a new book, choose **＋ 새 책** (New book) and type the title once.
+2. Fill in **total pages** to see progress like `p176 / 320 · 55%`. You can leave it empty.
+3. When you end the session, it asks **which page you read up to**. Your last page is filled in, and `+10` `+20` bump it quickly. Reaching the total pages checks **완독** (Finished) for you.
+4. Records are saved as `심판 p176` or `심판 p320 완독`, so Slack messages and reports show them as before.
+
+The book list is built from your past reading records (`title p page`). Starting in Slack with the Reading category and a plan like `Demian p40` also counts. Pages read in reading stats are counted from sessions recorded with this feature.
 
 ### Set a monthly goal
 
