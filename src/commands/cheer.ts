@@ -6,6 +6,7 @@
 import { replyEphemeral, postMessage, lookupUserByName } from '../utils/slack';
 import { getTodayKey, getWeekRangeForDate, isAprilFools } from '../utils/date';
 import { DAILY_CHEER_LIMIT, MEDALS, APRIL_FOOLS_DRINKS, APRIL_FOOLS_REASONS } from '../constants/messages';
+import { readDaily } from '../services/daily';
 
 interface CheerLog {
 	from: string;
@@ -136,12 +137,7 @@ async function showLeaderboard(env: Env, teamId: string, mode: 'given' | 'receiv
 	const { startDate, endDate } = getWeekRangeForDate(Date.now());
 	const counts: Record<string, number> = {};
 
-	const start = new Date(startDate);
-	const end = new Date(endDate);
-	for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
-		const dateKey = d.toISOString().split('T')[0];
-		const logKey = `${teamId}:cheer:log:${dateKey}`;
-		const logs: CheerLog[] = JSON.parse((await env.STUDY_KV.get(logKey)) || '[]');
+	for (const { items: logs } of await readDaily<CheerLog>(env, `${teamId}:cheer:log`, startDate, endDate)) {
 		for (const log of logs) {
 			const key = mode === 'given' ? log.from : log.to;
 			counts[key] = (counts[key] || 0) + 1;
@@ -173,12 +169,7 @@ async function getWeeklyReceivedCount(env: Env, teamId: string, targetUserId: st
 	const { startDate, endDate } = getWeekRangeForDate(Date.now());
 	let count = 0;
 
-	const start = new Date(startDate);
-	const end = new Date(endDate);
-	for (let d = new Date(start); d <= end; d.setUTCDate(d.getUTCDate() + 1)) {
-		const dateKey = d.toISOString().split('T')[0];
-		const logKey = `${teamId}:cheer:log:${dateKey}`;
-		const logs: CheerLog[] = JSON.parse((await env.STUDY_KV.get(logKey)) || '[]');
+	for (const { items: logs } of await readDaily<CheerLog>(env, `${teamId}:cheer:log`, startDate, endDate)) {
 		count += logs.filter(l => l.to === targetUserId).length;
 	}
 

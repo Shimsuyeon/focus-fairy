@@ -8,6 +8,7 @@ import { replyEphemeral, uploadFile } from '../utils/slack';
 import { formatDuration } from '../utils/format';
 import { getDateRange } from '../utils/date';
 import { SESSION_TAGS } from '../constants/messages';
+import { listDateKeys, readDailySessions } from '../services/daily';
 
 /** 지원하는 형식 */
 const FORMATS = ['text', 'graph', 'csv'] as const;
@@ -99,22 +100,8 @@ async function collectSessions(
 	startDate: string,
 	endDate: string
 ): Promise<Array<Session & { date: string }>> {
-	const sessions: Array<Session & { date: string }> = [];
-
-	let current = new Date(startDate + 'T00:00:00Z');
-	const end = new Date(endDate + 'T00:00:00Z');
-
-	while (current <= end) {
-		const dateKey = current.toISOString().split('T')[0];
-		const daySessions: Session[] = JSON.parse((await env.STUDY_KV.get(`${teamId}:sessions:${dateKey}`)) || '[]');
-
-		const mySessions = daySessions.filter((s) => s.userId === userId);
-		for (const session of mySessions) {
-			sessions.push({ ...session, date: dateKey });
-		}
-
-		current.setUTCDate(current.getUTCDate() + 1);
-	}
+	const days = await readDailySessions(env, teamId, startDate, endDate);
+	const sessions = days.flatMap(({ date, items }) => items.filter((s) => s.userId === userId).map((s) => ({ ...s, date })));
 
 	// 시간순 정렬
 	sessions.sort((a, b) => a.start - b.start);
@@ -194,13 +181,7 @@ function generateGraphExport(sessions: Array<Session & { date: string }>, label:
 	const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
 
 	// 기간 내 모든 날짜 초기화
-	const sortedDates: string[] = [];
-	let current = new Date(startDate + 'T00:00:00Z');
-	const end = new Date(endDate + 'T00:00:00Z');
-	while (current <= end) {
-		sortedDates.push(current.toISOString().split('T')[0]);
-		current.setUTCDate(current.getUTCDate() + 1);
-	}
+	const sortedDates = listDateKeys(startDate, endDate);
 
 	// 날짜별 + 카테고리별 집계
 	const dailyByTag: Record<string, Record<string, number>> = {};
