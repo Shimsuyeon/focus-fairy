@@ -176,6 +176,30 @@ const TAG_COLORS: Record<string, { bg: string; border: string }> = {
 	etc: { bg: 'rgba(255, 179, 167, 0.7)', border: 'rgba(255, 179, 167, 1)' },
 };
 
+/** Slack image 블록의 image_url 최대 길이 — 넘으면 invalid_command_response로 메시지 전체가 거부된다 */
+const SLACK_IMAGE_URL_MAX = 3000;
+
+/**
+ * QuickChart URL 생성.
+ * QuickChart는 JS 객체 표기도 받으므로 따옴표를 줄이고, 쿼리에 그대로 써도 되는 문자는 인코딩하지 않아 길이를 줄인다.
+ */
+function buildChartUrl(config: unknown, width: number, height: number): string {
+	const encoded = encodeURIComponent(toJsLiteral(config)).replace(/%(2C|3A|2F)/g, (c) => decodeURIComponent(c));
+	return `https://quickchart.io/chart?w=${width}&h=${height}&c=${encoded}`;
+}
+
+/** 값을 짧은 JS 리터럴로 변환 (키 따옴표 생략, 문자열은 작은따옴표) */
+function toJsLiteral(value: unknown): string {
+	if (Array.isArray(value)) return `[${value.map(toJsLiteral).join(',')}]`;
+	if (typeof value === 'string') return `'${value.replace(/[\\']/g, '\\$&')}'`;
+	if (value && typeof value === 'object') {
+		return `{${Object.entries(value)
+			.map(([k, v]) => `${k}:${toJsLiteral(v)}`)
+			.join(',')}}`;
+	}
+	return String(value);
+}
+
 /** 그래프 형식 출력 (QuickChart.io, 카테고리별 색상) */
 function generateGraphExport(sessions: Array<Session & { date: string }>, label: string, startDate: string, endDate: string): Response {
 	const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
@@ -236,7 +260,13 @@ function generateGraphExport(sessions: Array<Session & { date: string }>, label:
 		},
 	};
 
-	const chartUrl = `https://quickchart.io/chart?c=${encodeURIComponent(JSON.stringify(chartConfig))}&w=600&h=300`;
+	const chartUrl = buildChartUrl(chartConfig, 600, 300);
+	if (chartUrl.length > SLACK_IMAGE_URL_MAX) {
+		return replyEphemeral(
+			`:fairy-chart: *${label}* 기간이 길어서 그래프 한 장에 담을 수 없어요. 기간을 나눠서 다시 시도해주세요!\n\n` +
+				'전체 기록은 `/export csv`로 받을 수 있어요 :fairy-wand:'
+		);
+	}
 
 	const totalDuration = sessions.reduce((sum, s) => sum + s.duration, 0);
 	const totalHours = Math.round((totalDuration / (1000 * 60 * 60)) * 10) / 10;
