@@ -6,7 +6,8 @@ import type { Session, SessionSource } from '../types';
 import { formatDuration } from '../utils/format';
 import { getUserNames } from '../utils/slack';
 import { applyStartStatus } from './slackStatus';
-import { getWeekRangeForDate, getTodayKey } from '../utils/date';
+import { getWeekRangeForDate, getTodayKey, getDateRange } from '../utils/date';
+import { readDailySessions } from './daily';
 import { MEDALS } from '../constants/messages';
 
 /** 현재 세션 상태 (App Home, /mystats 등에서 공통으로 쓰는 표현) */
@@ -146,23 +147,19 @@ export async function getUserTodayStats(env: Env, teamId: string, userId: string
 	};
 }
 
+/** 기간 내 사용자의 집중 시간 합계 */
+async function sumUserDuration(env: Env, teamId: string, userId: string, startDate: string, endDate: string): Promise<number> {
+	const days = await readDailySessions(env, teamId, startDate, endDate);
+	return days
+		.flatMap(({ items }) => items)
+		.filter((s) => s.userId === userId)
+		.reduce((sum, s) => sum + s.duration, 0);
+}
+
 /** 사용자의 이번 달 누적 집중 시간 */
 export async function getUserMonthTotal(env: Env, teamId: string, userId: string): Promise<number> {
-	const today = new Date(Date.now() + 9 * 60 * 60 * 1000);
-	const year = today.getUTCFullYear();
-	const month = today.getUTCMonth();
-	const firstDay = new Date(Date.UTC(year, month, 1));
-	const lastDay = new Date(Date.UTC(year, month + 1, 0));
-
-	let total = 0;
-	const current = new Date(firstDay);
-	while (current <= lastDay) {
-		const dateKey = current.toISOString().split('T')[0];
-		const sessions: Session[] = JSON.parse((await env.STUDY_KV.get(`${teamId}:sessions:${dateKey}`)) || '[]');
-		total += sessions.filter((s) => s.userId === userId).reduce((sum, s) => sum + s.duration, 0);
-		current.setUTCDate(current.getUTCDate() + 1);
-	}
-	return total;
+	const { startDate, endDate } = getDateRange('thismonth');
+	return sumUserDuration(env, teamId, userId, startDate, endDate);
 }
 
 /** 사용자의 이번 주 팀 내 랭킹 (1-indexed). 참여자 없으면 rank=0. */
@@ -173,18 +170,10 @@ export interface WeeklyRank {
 }
 
 export async function getUserWeeklyRank(env: Env, teamId: string, userId: string): Promise<WeeklyRank> {
-	const today = new Date(Date.now() + 9 * 60 * 60 * 1000);
-	const dayOfWeek = today.getUTCDay();
-	const monday = new Date(today);
-	monday.setUTCDate(today.getUTCDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
-
+	const { startDate, endDate } = getWeekRangeForDate(Date.now());
 	const totals: Record<string, number> = {};
-	for (let i = 0; i < 7; i++) {
-		const d = new Date(monday);
-		d.setUTCDate(monday.getUTCDate() + i);
-		const dateKey = d.toISOString().split('T')[0];
-		const sessions: Session[] = JSON.parse((await env.STUDY_KV.get(`${teamId}:sessions:${dateKey}`)) || '[]');
-		for (const s of sessions) {
+	for (const { items } of await readDailySessions(env, teamId, startDate, endDate)) {
+		for (const s of items) {
 			totals[s.userId] = (totals[s.userId] || 0) + s.duration;
 		}
 	}
@@ -201,37 +190,13 @@ export async function getUserWeeklyRank(env: Env, teamId: string, userId: string
 
 /** 이번 주 누적 시간 계산 */
 export async function getWeekTotal(env: Env, teamId: string, userId: string): Promise<number> {
-	const today = new Date(Date.now() + 9 * 60 * 60 * 1000);
-	const dayOfWeek = today.getUTCDay();
-	const monday = new Date(today);
-	monday.setUTCDate(today.getUTCDate() - (dayOfWeek === 0 ? 6 : dayOfWeek - 1));
-
-	let total = 0;
-	for (let i = 0; i < 7; i++) {
-		const d = new Date(monday);
-		d.setUTCDate(monday.getUTCDate() + i);
-		const dateKey = d.toISOString().split('T')[0];
-		const sessions: Session[] = JSON.parse((await env.STUDY_KV.get(`${teamId}:sessions:${dateKey}`)) || '[]');
-		total += sessions.filter((s) => s.userId === userId).reduce((sum, s) => sum + s.duration, 0);
-	}
-	return total;
+	return getWeekTotalForDate(env, teamId, userId, Date.now());
 }
 
 /** 특정 타임스탬프가 속한 주의 누적 시간 계산 */
 export async function getWeekTotalForDate(env: Env, teamId: string, userId: string, ts: number): Promise<number> {
 	const { startDate, endDate } = getWeekRangeForDate(ts);
-
-	let total = 0;
-	let current = new Date(startDate + 'T00:00:00Z');
-	const end = new Date(endDate + 'T00:00:00Z');
-
-	while (current <= end) {
-		const dateKey = current.toISOString().split('T')[0];
-		const sessions: Session[] = JSON.parse((await env.STUDY_KV.get(`${teamId}:sessions:${dateKey}`)) || '[]');
-		total += sessions.filter((s) => s.userId === userId).reduce((sum, s) => sum + s.duration, 0);
-		current.setUTCDate(current.getUTCDate() + 1);
-	}
-	return total;
+	return sumUserDuration(env, teamId, userId, startDate, endDate);
 }
 
 /** 기간별 리포트 텍스트 생성 */
@@ -244,18 +209,10 @@ export async function generateReportText(
 ): Promise<string | null> {
 	const stats: Record<string, number> = {};
 
-	let current = new Date(startDate + 'T00:00:00Z');
-	const end = new Date(endDate + 'T00:00:00Z');
-
-	while (current <= end) {
-		const dateKey = current.toISOString().split('T')[0];
-		const sessions: Session[] = JSON.parse((await env.STUDY_KV.get(`${teamId}:sessions:${dateKey}`)) || '[]');
-
-		for (const session of sessions) {
+	for (const { items } of await readDailySessions(env, teamId, startDate, endDate)) {
+		for (const session of items) {
 			stats[session.userId] = (stats[session.userId] || 0) + session.duration;
 		}
-
-		current.setUTCDate(current.getUTCDate() + 1);
 	}
 
 	const entries = Object.entries(stats).sort((a, b) => b[1] - a[1]);
