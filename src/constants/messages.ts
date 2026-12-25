@@ -33,6 +33,7 @@ export const SESSION_TAGS = [
 	{ value: 'reading', label: '독서' },
 	{ value: 'side', label: '사이드' },
 	{ value: 'study', label: '공부' },
+	{ value: 'hobby', label: '취미' },
 	{ value: 'etc', label: '기타' },
 ] as const;
 
