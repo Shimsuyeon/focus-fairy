@@ -94,6 +94,14 @@ describe('extension API', () => {
 		expect(stored.tag).toBeUndefined();
 	});
 
+	it('취미 카테고리로 시작할 수 있다', async () => {
+		const json = await getJson(await callApi('/api/session', token));
+		expect(json.tags).toContainEqual({ value: 'hobby', label: '취미' });
+		await callApi('/api/session/start', token, { tag: 'hobby' });
+		const stored = JSON.parse((await env.STUDY_KV.get(`${TEAM}:checkin:${USER}`))!);
+		expect(stored.tag).toBe('hobby');
+	});
+
 	it('마지막 /start 채널이 있으면 그 채널을 세션에 연결한다', async () => {
 		await env.STUDY_KV.put(`${TEAM}:lastChannel:${USER}`, 'C_LAST');
 		await callApi('/api/session/start', token, {});

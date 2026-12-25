@@ -182,7 +182,7 @@ export async function api(path, { method = 'GET', body, account } = {}) {
 }
 
 /** 서버 카테고리(SESSION_TAGS) 값별 아이콘 */
-export const TAG_ICONS = { study: '📚', side: '💻', reading: '📖', exercise: '🏃', etc: '✨' };
+export const TAG_ICONS = { study: '📚', side: '💻', reading: '📖', exercise: '🏃', hobby: '🎨', etc: '✨' };
 
 /** 독서 라벨 "심판 p176 완독" → "심판" (서버 parseReadingLabel 과 같은 표기) */
 export function readingTitle(label) {

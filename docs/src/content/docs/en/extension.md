@@ -69,7 +69,7 @@ If you use focus-fairy in several Slack workspaces, connect each one the same wa
 |---|---|
 | State · time | Current session time while focusing, today's total while resting |
 | Edit | Change the plan of the running session |
-| Categories | 📚 Study · 💻 Side project · 📖 Reading · 🏃 Exercise · ✨ Other. Pick one before starting, or tap one while focusing to change it right away |
+| Categories | 📚 Study · 💻 Side project · 📖 Reading · 🏃 Exercise · 🎨 Hobby · ✨ Other. Pick one before starting, or tap one while focusing to change it right away |
 | Plan · channel | Write a plan and choose the channel for start/end messages before starting. For 📖 Reading you [pick a book](#-reading) instead |
 | Focusing together today | Teammates who focused today, their current state and today's time (people focusing now come first) |
 | Buttons | Start / Take a break / Focus again / End |
