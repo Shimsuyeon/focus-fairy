@@ -187,3 +187,18 @@ code {
 [hidden] {
 	display: none !important;
 }
+
+/* 독서 진행률 막대 (panel · stats) */
+.progress {
+	height: 6px;
+	overflow: hidden;
+	border-radius: 3px;
+	background: var(--surface);
+}
+
+.progress > i {
+	display: block;
+	height: 100%;
+	border-radius: 3px;
+	background: var(--accent);
+}

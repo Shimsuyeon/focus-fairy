@@ -1,10 +1,22 @@
 /**
  * 📌 띄우기 — Document Picture-in-Picture 로 다른 앱 창보다 항상 위에 뜨는 미니 창 (데스크톱 Chrome · Edge)
- * 내 타이머 · 시작/쉬어가기/종료 + 지금 집중 중인 팀원.
+ * 내 타이머 · 시작/쉬어가기/종료(독서면 읽은 쪽수) + 지금 집중 중인 팀원.
  * 본 창(panel.js)과는 chrome.storage 의 세션 캐시(shim.js)로 맞춘다.
  */
 
-import { api, getAccounts, getChannelChoice, setAccountState, toStartChannelId, focusedMs, formatClock, formatDuration, TAG_ICONS } from './api.js';
+import {
+	api,
+	getAccounts,
+	getChannelChoice,
+	setAccountState,
+	toStartChannelId,
+	focusedMs,
+	formatClock,
+	formatDuration,
+	readingTitle,
+	progressText,
+	TAG_ICONS,
+} from './api.js';
 
 const REFRESH_MS = 30 * 1000;
 const NEW_MS = 4000; // 새로 집중을 시작한 팀원 반짝임
@@ -18,6 +30,9 @@ let members = [];
 let focusingIds = null; // 직전 갱신 때 집중 중이던 팀원 (처음엔 반짝이지 않게 null)
 const sparkleUntil = new Map();
 let confirm = null; // 종료 확인(needsConfirm) 응답
+let books = [];
+let readingForm = null; // 독서 세션 종료 — { title, page, total } 쪽수 입력 중
+let endReading = null; // 보낼 쪽수 (종료 확인 뒤에도 같이 보낸다)
 let message = '';
 let timers = [];
 
@@ -60,6 +75,9 @@ async function open() {
 	win.document.title = '집중요정';
 	win.document.body.innerHTML = '<main class="mini"></main>';
 	win.document.body.addEventListener('click', onClick);
+	win.document.body.addEventListener('input', (e) => {
+		if (e.target.id === 'pip-page' && readingForm) readingForm.page = e.target.value;
+	});
 	win.addEventListener('pagehide', close);
 
 	timers = [setInterval(tick, 1000), setInterval(refresh, REFRESH_MS)];
@@ -73,6 +91,7 @@ function close() {
 	win = null;
 	focusingIds = null;
 	confirm = null;
+	readingForm = null;
 }
 
 async function load() {
@@ -80,8 +99,10 @@ async function load() {
 	const { sessions = {} } = await chrome.storage.local.get('sessions');
 	session = account ? sessions[account.id] || null : null;
 	members = [];
+	books = [];
 	focusingIds = null;
 	confirm = null;
+	readingForm = null;
 	render();
 	await refresh();
 }
@@ -93,6 +114,7 @@ async function refresh() {
 		const [data, team] = await Promise.all([api('/api/session'), api('/api/team').catch(() => null)]);
 		if (account?.id !== loading) return;
 		if (team) updateMembers(team.members);
+		books = data.books || [];
 		await setSession(data.session);
 	} catch (err) {
 		message = err.message || '문제가 생겼어요.';
@@ -133,7 +155,25 @@ const ACTIONS = {
 	},
 	pause: async () => setSession((await api('/api/session/pause', { method: 'POST', body: {} })).session),
 	resume: async () => setSession((await api('/api/session/resume', { method: 'POST', body: {} })).session),
-	end: () => finishEnd({}),
+	end: async () => {
+		endReading = null;
+		const title = session?.tag === 'reading' ? readingTitle(session.label) : '';
+		if (!title) return finishEnd({});
+		const book = books.find((b) => b.title === title);
+		readingForm = { title, page: book?.page || '', total: book?.totalPages };
+	},
+	'reading-save': async () => {
+		const raw = String(readingForm.page).trim();
+		const page = Number(raw);
+		if (raw && !(Number.isInteger(page) && page > 0)) throw new Error('쪽수를 확인해주세요.');
+		const finished = win.document.getElementById('pip-finished').checked || (readingForm.total && page >= readingForm.total);
+		endReading = { page: page || undefined, finished: finished || undefined };
+		await finishEnd({});
+	},
+	'reading-skip': () => finishEnd({}),
+	'reading-cancel': async () => {
+		readingForm = null;
+	},
 	'end-confirm': () => finishEnd({ confirm: true }),
 	'end-cancel': async () => {
 		confirm = null;
@@ -142,12 +182,14 @@ const ACTIONS = {
 };
 
 async function finishEnd(body) {
-	const data = await api('/api/session/end', { method: 'POST', body });
+	const data = await api('/api/session/end', { method: 'POST', body: endReading ? { ...body, reading: endReading } : body });
+	readingForm = null;
 	if (data.needsConfirm) {
 		confirm = data;
 		return;
 	}
 	confirm = null;
+	endReading = null;
 	message = `🎉 ${data.durationLabel} 기록 완료!`;
 	setTimeout(() => {
 		message = '';
@@ -158,6 +200,12 @@ async function finishEnd(body) {
 }
 
 function onClick(e) {
+	const step = e.target.closest('button[data-step]');
+	if (step && readingForm) {
+		readingForm.page = Math.max(1, (Number(readingForm.page) || 0) + Number(step.dataset.step));
+		win.document.getElementById('pip-page').value = readingForm.page;
+		return;
+	}
 	const button = e.target.closest('button[data-action]');
 	if (!button || button.disabled) return;
 	button.disabled = true;
@@ -196,6 +244,8 @@ function render() {
 	}
 
 	const state = session?.state || 'idle';
+	if (state === 'idle') readingForm = null; // 다른 곳에서 끝낸 경우
+	if (readingForm && win.document.activeElement?.id === 'pip-page') return; // 쪽수 입력 중엔 다시 그리지 않는다
 	const team = members.filter((m) => !m.isMe && m.state !== 'idle');
 	const focusingCount = team.filter((m) => m.state === 'focusing').length + (state === 'focusing' ? 1 : 0);
 
@@ -211,9 +261,9 @@ function render() {
 			{ className: 'me', dataset: { state } },
 			el('p', { className: 'state' }, el('i', { className: 'dot' }), STATE_LABEL[state], session?.tag && state !== 'idle' ? ` ${TAG_ICONS[session.tag] || ''}` : ''),
 			el('p', { className: 'clock' }, state === 'idle' ? '—' : formatClock(focusedMs(session))),
-			session?.label && state !== 'idle' ? el('p', { className: 'plan', title: session.label }, session.label) : null
+			session?.label && state !== 'idle' ? el('p', { className: 'plan', title: session.label }, planText()) : null
 		),
-		confirm ? renderConfirm() : renderButtons(state),
+		confirm ? renderConfirm() : readingForm ? renderReadingForm() : renderButtons(state),
 		message ? el('p', { className: 'message' }, message) : null,
 		el(
 			'ul',
@@ -232,6 +282,14 @@ function render() {
 		),
 	];
 	root.replaceChildren(...children.filter(Boolean));
+}
+
+/** 독서면 책 진행률을 붙인다 */
+function planText() {
+	if (session.tag !== 'reading') return session.label;
+	const book = books.find((b) => b.title === readingTitle(session.label));
+	const progress = book ? progressText(book.page, book.totalPages) : '';
+	return progress ? `📖 ${session.label} · ${progress}` : `📖 ${session.label}`;
 }
 
 function renderButtons(state) {
@@ -257,6 +315,31 @@ function renderConfirm() {
 			el('button', { dataset: { action: 'end-cancel' } }, '취소')
 		),
 		el('button', { className: 'link', dataset: { action: 'main' } }, '시간을 직접 입력하려면 본 창에서')
+	);
+}
+
+function renderReadingForm() {
+	const { title, page, total } = readingForm;
+	return el(
+		'div',
+		{ className: 'confirm' },
+		el('p', {}, `📖 ${title} — 몇 쪽까지?`),
+		el(
+			'div',
+			{ className: 'page-input' },
+			el('input', { id: 'pip-page', type: 'number', inputMode: 'numeric', min: 1, value: page }),
+			el('button', { type: 'button', dataset: { step: 10 } }, '+10'),
+			el('button', { type: 'button', dataset: { step: 20 } }, '+20')
+		),
+		total ? el('p', { className: 'hint' }, `전체 ${total}쪽`) : null,
+		el('label', { className: 'check' }, el('input', { id: 'pip-finished', type: 'checkbox' }), '완독'),
+		el(
+			'div',
+			{ className: 'actions' },
+			el('button', { className: 'primary', dataset: { action: 'reading-save' } }, '기록'),
+			el('button', { dataset: { action: 'reading-cancel' } }, '취소')
+		),
+		el('button', { className: 'link', dataset: { action: 'reading-skip' } }, '쪽수 없이 기록')
 	);
 }
 

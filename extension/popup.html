@@ -62,6 +62,21 @@
 
 				<section id="idle-form" class="form" hidden>
 					<textarea id="plan" rows="2" placeholder="오늘의 계획 (선택, 줄바꿈으로 여러 개)"></textarea>
+					<div id="book-form" class="book-form" hidden>
+						<label class="inline">
+							<span>📖 책</span>
+							<select id="book" title="읽을 책"></select>
+						</label>
+						<input id="book-title" type="text" placeholder="새 책 제목" autocomplete="off" hidden />
+						<div class="book-meta">
+							<span id="book-progress" class="muted"></span>
+							<label class="book-total">
+								전체
+								<input id="book-total" type="number" inputmode="numeric" min="1" placeholder="—" />쪽
+							</label>
+						</div>
+						<div id="book-bar" class="progress" hidden><i></i></div>
+					</div>
 					<label class="inline">
 						<span>채널</span>
 						<select id="channel" title="시작·종료 메시지를 올릴 채널">
@@ -101,6 +116,24 @@
 							<button id="btn-end-manual">기록</button>
 						</div>
 						<button id="btn-end-cancel" class="link">취소</button>
+					</div>
+
+					<div id="reading-end" class="confirm reading-end" hidden>
+						<p id="reading-end-title"></p>
+						<div class="page-input">
+							<button type="button" data-step="-10">−10</button>
+							<label>p<input id="end-page" type="number" inputmode="numeric" min="1" /></label>
+							<button type="button" data-step="10">+10</button>
+							<button type="button" data-step="20">+20</button>
+						</div>
+						<div id="end-bar" class="progress" hidden><i></i></div>
+						<p id="reading-end-progress" class="hint"></p>
+						<label class="check"><input id="end-finished" type="checkbox" /> 완독했어요 🎉</label>
+						<button id="btn-reading-save" class="primary big">기록하기</button>
+						<div class="row">
+							<button id="btn-reading-skip" class="link">쪽수 없이 기록</button>
+							<button id="btn-reading-cancel" class="link">취소</button>
+						</div>
 					</div>
 
 					<div id="main-actions" class="main-actions">
@@ -185,6 +218,15 @@
 						<span><i class="swatch actual"></i>실제</span>
 						<span id="legend-goal"><i class="swatch goal"></i><span id="legend-goal-text">목표 페이스</span></span>
 					</div>
+				</section>
+
+				<section id="reading-card" class="card reading-card" hidden>
+					<div class="reading-head">
+						<h2>📖 독서</h2>
+						<span id="reading-summary" class="muted"></span>
+					</div>
+					<ul id="book-list" class="book-list"></ul>
+					<p id="reading-finished" class="muted" hidden></p>
 				</section>
 
 				<section class="card">

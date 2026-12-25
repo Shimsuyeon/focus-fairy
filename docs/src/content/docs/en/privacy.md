@@ -7,7 +7,7 @@ sidebar:
 
 focus-fairy handles only the information it needs to record and show your focus time. This policy covers the **focus-fairy Slack bot**, the **focus-fairy Chrome extension**, and the **focus-fairy mobile web app**.
 
-Effective date: October 22, 2026 (updated October 24, 2026: reading Slack status, aggregate statistics for operations; updated November 15, 2026: mobile web app)
+Effective date: October 22, 2026 (updated October 24, 2026: reading Slack status, aggregate statistics for operations; updated November 15, 2026: mobile web app; updated December 20, 2026: reading book list)
 
 ## Information we collect
 
@@ -21,6 +21,7 @@ Effective date: October 22, 2026 (updated October 24, 2026: reading Slack status
 | Current session state | Start, pause and end sessions |
 | IDs and names of channels where you used `/start` (last 10) | Choose a channel for messages from the extension or web app |
 | Monthly goal | This month's tree and goal hints |
+| 📖 Reading book list (book titles, last page read, total pages, when you finished) | Picking a book, progress, reading stats (up to 30 recent books) |
 | **Hash** of the extension / web app connection token | Verify that requests are yours (the token itself is never stored) |
 | Where a session was started and ended (Slack / extension / web app) | Aggregate feature usage ratios |
 | Workspace settings (auto-record threshold, default time zone, etc.) | Session handling |

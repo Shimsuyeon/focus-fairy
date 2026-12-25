@@ -364,3 +364,72 @@ button.outline {
 .manual button {
 	padding: 5px 8px;
 }
+
+/* 📖 독서 — 책 고르기 */
+.book-form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.book-meta {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 12px;
+}
+
+.book-total {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--muted);
+	white-space: nowrap;
+}
+
+.book-total input {
+	width: 64px;
+	padding: 4px 6px;
+	text-align: right;
+}
+
+/* 📖 독서 — 종료 때 쪽수 */
+.page-input {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.page-input label {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 4px;
+	color: var(--muted);
+	font-weight: 600;
+}
+
+.page-input input {
+	font-size: 18px;
+	font-weight: 700;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+
+.page-input button {
+	flex: none;
+	padding: 8px 10px;
+	font-variant-numeric: tabular-nums;
+}
+
+.check {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-weight: 600;
+}
+
+.check input {
+	width: auto;
+}

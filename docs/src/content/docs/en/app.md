@@ -39,8 +39,9 @@ Get a code with `/settings app` in each workspace and enter it under **＋ 워�
 Everything in the [Chrome extension popup](/en/extension/) in a single column that fits your phone.
 
 - **Top**: current state and a big clock, categories, plan, channel for messages, teammates focusing today
+- For 📖 **Reading**, you pick a book instead of writing a plan, and only enter the page on the number pad when you end ([Reading](/en/extension/#-reading))
 - The **start / pause / end buttons** stick to the bottom of the screen
-- **Below**: this month's tree, monthly goal, daily and cumulative charts, category breakdown
+- **Below**: this month's tree, monthly goal, daily and cumulative charts, reading progress, category breakdown
 
 When you reopen the app or come back from another app, changes made in Slack show up right away.
 
@@ -52,7 +53,7 @@ You can also keep the web app open as a small window on your computer. It stays 
 2. Click the **📌** button at the top right. A small window pops up.
 3. Drag it where you want it. It opens in the same place next time.
 
-You can start, pause, and end from the small window, and the team list refreshes every 30 seconds. When someone starts focusing, their row sparkles briefly.
+You can start, pause, and end (entering the page for reading) from the small window, and the team list refreshes every 30 seconds. When someone starts focusing, their row sparkles briefly.
 
 :::note
 - The small window closes when you close the original web app window. Install the web app with Chrome **⋮ → Cast, save, and share → Install page as app** and minimize that window.

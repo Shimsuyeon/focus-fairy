@@ -1,9 +1,9 @@
 /**
- * 팝업 오른쪽 칸 — 이번 달의 나무(목표 진행), 요약 카드, 일별/누적 그래프, 카테고리 비율.
+ * 팝업 오른쪽 칸 — 이번 달의 나무(목표 진행), 요약 카드, 일별/누적 그래프, 독서, 카테고리 비율.
  * 왼쪽 칸(panel.js)에서 워크스페이스를 바꾸거나 세션을 바꾸면 storage 변경으로 따라간다.
  */
 
-import { api, getAccounts, focusedMs, formatDuration } from './api.js';
+import { api, getAccounts, focusedMs, formatDuration, progressText } from './api.js';
 
 const $ = (id) => document.getElementById(id);
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -15,6 +15,7 @@ let month = null; // 'YYYY-MM', null이면 서버 기준 이번 달
 let stats = null;
 let session = null;
 let tagLabels = {};
+let books = [];
 let mode = 'daily';
 
 // ---------- 불러오기 ----------
@@ -38,6 +39,7 @@ async function load() {
 		month = data.month;
 		session = summary.session;
 		tagLabels = Object.fromEntries((summary.tags || []).map((t) => [t.value, t.label]));
+		books = summary.books || [];
 		showError('');
 		render();
 	} catch (err) {
@@ -103,6 +105,7 @@ function render() {
 	renderSummary(c);
 	renderTiles(c);
 	renderChart(c);
+	renderReading(c);
 	renderTags(c);
 }
 
@@ -412,6 +415,54 @@ document.querySelector('.segmented').addEventListener('click', (e) => {
 });
 
 new ResizeObserver(() => stats && renderChart(compute())).observe($('chart'));
+
+// ---------- 독서 ----------
+
+const READING_BOOKS = 3;
+
+/** 이 달에 읽은 쪽수·완독한 책 + (이번 달이면) 읽고 있는 책 진행률 */
+function renderReading(c) {
+	const reading = stats.reading || { pages: 0, finished: [] };
+	const current = c.isCurrent ? books.filter((b) => !b.finishedAt).slice(0, READING_BOOKS) : [];
+	const card = $('reading-card');
+	card.hidden = !reading.pages && !reading.finished.length && !current.length;
+	if (card.hidden) return;
+
+	const summary = [];
+	if (reading.pages) summary.push(`${reading.pages.toLocaleString()}쪽 읽음`);
+	if (reading.finished.length) summary.push(`완독 ${reading.finished.length}권`);
+	$('reading-summary').textContent = summary.join(' · ');
+
+	$('book-list').replaceChildren(
+		...current.map((book) => {
+			const li = document.createElement('li');
+			li.className = 'book-row';
+			const line = document.createElement('div');
+			line.className = 'book-line';
+			const title = document.createElement('span');
+			title.className = 'title';
+			title.textContent = book.title;
+			const amount = document.createElement('span');
+			amount.className = 'amount';
+			const percent = book.page && book.totalPages ? Math.min(100, (book.page / book.totalPages) * 100) : null;
+			amount.textContent = progressText(book.page, book.totalPages) || '시작 전';
+			line.append(title, amount);
+			li.append(line);
+			if (percent !== null) {
+				const bar = document.createElement('div');
+				bar.className = 'progress';
+				const fill = document.createElement('i');
+				fill.style.width = `${percent}%`;
+				bar.append(fill);
+				li.append(bar);
+			}
+			return li;
+		})
+	);
+
+	$('reading-finished').hidden = !reading.finished.length;
+	$('reading-finished').textContent = `✅ 완독: ${reading.finished.join(', ')}`;
+}
 
 // ---------- 카테고리 ----------
 

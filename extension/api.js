@@ -184,6 +184,21 @@ export async function api(path, { method = 'GET', body, account } = {}) {
 /** 서버 카테고리(SESSION_TAGS) 값별 아이콘 */
 export const TAG_ICONS = { study: '📚', side: '💻', reading: '📖', exercise: '🏃', etc: '✨' };
 
+/** 독서 라벨 "심판 p176 완독" → "심판" (서버 parseReadingLabel 과 같은 표기) */
+export function readingTitle(label) {
+	return (label || '')
+		.split('\n')[0]
+		.replace(/\s*완독$/, '')
+		.replace(/\s*(?:p\.?\s*\d{1,5}|\d{1,5}\s*(?:쪽|p))$/i, '')
+		.trim();
+}
+
+/** p176 / 320 · 55% */
+export function progressText(page, total) {
+	if (!page) return total ? `전체 ${total}쪽` : '';
+	return total ? `p${page} / ${total} · ${Math.min(100, Math.round((page / total) * 100))}%` : `p${page}까지 읽음`;
+}
+
 /** 휴식 시간을 뺀 순수 집중 경과 시간 (세션 / 팀원 상태 모두) */
 export function focusedMs(session, now = Date.now()) {
 	if (!session || session.state === 'idle' || !session.startTime) return 0;

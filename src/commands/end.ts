@@ -11,6 +11,7 @@ import { applyEndStatus } from '../services/slackStatus';
 import { ENCOURAGEMENTS, APRIL_FOOLS_ENCOURAGEMENTS, SESSION_TAGS } from '../constants/messages';
 import { buildFinalChecklistBlocks } from '../interactions';
 import { getWorkspaceSettings, getUserTimezoneInfo } from './settings';
+import { recordReading } from '../services/books';
 
 interface CheckinData {
 	startTime: number;
@@ -91,6 +92,10 @@ export async function completeEndSession(
 	session.source = source || 'slack';
 	session.endSource = endSource;
 	if (source && source !== 'slack' && !msgChannelId) session.recordOnly = true;
+	if (tag === 'reading') {
+		const book = await recordReading(env, teamId, userId, label, now);
+		if (book) session.book = book;
+	}
 	sessions.push(session);
 	await env.STUDY_KV.put(sessionsKey, JSON.stringify(sessions));
 
