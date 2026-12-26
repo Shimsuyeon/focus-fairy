@@ -14,6 +14,7 @@ import { getUserTimezoneInfo } from '../commands/settings';
 import { postMessage } from '../utils/slack';
 import { formatTime, formatDuration } from '../utils/format';
 import { SESSION_TAGS } from '../constants/messages';
+import { categoryLabel } from '../services/hobby';
 import { getBooks, upsertBook, removeBook, parseReadingLabel, formatReadingLabel, normalizeTitle, normalizePage } from '../services/books';
 
 const MAX_MANUAL_DURATION = 24 * 60 * 60 * 1000;
@@ -157,7 +158,7 @@ async function startSession(request: Request, env: Env, { teamId, userId, client
 			publicMessage += `\n:fairy-sprout: 계획:${planDisplay}`;
 		}
 		if (tag) {
-			publicMessage += `\n:fairy-fire: 카테고리: ${SESSION_TAGS.find((t) => t.value === tag)!.label}`;
+			publicMessage += `\n:fairy-fire: 카테고리: ${categoryLabel(tag, label)}`;
 		}
 		await postMessage(env, teamId, channelId, publicMessage);
 	}

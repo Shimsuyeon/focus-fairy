@@ -7,7 +7,7 @@ sidebar:
 
 focus-fairy handles only the information it needs to record and show your focus time. This policy covers the **focus-fairy Slack bot**, the **focus-fairy Chrome extension**, and the **focus-fairy mobile web app**.
 
-Effective date: October 22, 2026 (updated October 24, 2026: reading Slack status, aggregate statistics for operations; updated November 15, 2026: mobile web app; updated December 20, 2026: reading book list)
+Effective date: October 22, 2026 (updated October 24, 2026: reading Slack status, aggregate statistics for operations; updated November 15, 2026: mobile web app; updated December 20, 2026: reading book list; updated December 26, 2026: last hobby kind)
 
 ## Information we collect
 
@@ -34,11 +34,11 @@ Effective date: October 22, 2026 (updated October 24, 2026: reading Slack status
 The extension stores the following only in `chrome.storage.local` (inside this browser):
 
 - Server address, connection token, and workspace/user names of connected workspaces
-- Channel choice per workspace and the last session state (for the toolbar badge)
+- Channel choice per workspace, the last session state (for the toolbar badge), and the hobby kind you picked last
 
 ### Stored in your browser by the mobile web app
 
-The web app (`/app`) stores the same information as the extension (connection token, workspace and user names, channel choice, last session state), plus whether you dismissed the add-to-home-screen tip, only in that browser's (or home screen app's) `localStorage`. The web app makes requests only to the focus-fairy server.
+The web app (`/app`) stores the same information as the extension (connection token, workspace and user names, channel choice, last session state, last hobby kind), plus whether you dismissed the add-to-home-screen tip, only in that browser's (or home screen app's) `localStorage`. The web app makes requests only to the focus-fairy server.
 
 ## Information we don't collect
 

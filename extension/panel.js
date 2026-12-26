@@ -23,6 +23,10 @@ import {
 	formatDuration,
 	readingTitle,
 	progressText,
+	HOBBY_KINDS,
+	hobbyKind,
+	hobbyLabel,
+	hobbyEmoji,
 } from './api.js';
 
 const $ = (id) => document.getElementById(id);
@@ -44,6 +48,11 @@ let today = null; // { totalMs, sessionCount }
 let tags = [];
 let selectedTag = ''; // 쉬는 중에 고른 시작 카테고리
 let members = [];
+let hobbyChoice = HOBBY_KINDS[0].name; // 취미 종류 — 지난번 고른 것 (기기별 저장)
+chrome.storage.local.get('hobbyKind').then(({ hobbyKind: saved }) => {
+	if (HOBBY_KINDS.some((k) => k.name === saved)) hobbyChoice = saved;
+	renderHobbyForm();
+});
 let books = []; // 독서 카테고리의 책 목록 (최근 순)
 let endReading = null; // 독서 세션 종료 때 입력한 쪽수 — 종료 확인(needsConfirm) 뒤에도 같이 보낸다
 let flash = ''; // 종료 직후 잠깐 보여줄 문구
@@ -539,6 +548,34 @@ $('btn-end-cancel').addEventListener('click', () => {
 	renderSession();
 });
 
+// ---------- 취미 ----------
+
+/** 쉬는 중 + 🎨 취미 → 계획 칸 위에 종류 버튼 (하나 선택, 지난번 종류가 기본) */
+function renderHobbyForm() {
+	const hobby = selectedTag === 'hobby' && (!session || session.state === 'idle');
+	$('hobby-form').hidden = !hobby;
+	$('plan').placeholder = hobby ? '무엇을 할지 (선택)' : '오늘의 계획 (선택, 줄바꿈으로 여러 개)';
+	if (!hobby) return;
+	$('hobby-form').replaceChildren(
+		...HOBBY_KINDS.map(({ name, emoji }) => {
+			const button = document.createElement('button');
+			button.className = 'chip';
+			button.role = 'radio';
+			button.dataset.kind = name;
+			button.setAttribute('aria-checked', String(hobbyChoice === name));
+			button.textContent = `${emoji} ${name}`;
+			return button;
+		})
+	);
+}
+
+$('hobby-form').addEventListener('click', (e) => {
+	const button = e.target.closest('.chip');
+	if (!button) return;
+	hobbyChoice = button.dataset.kind;
+	renderHobbyForm();
+});
+
 // ---------- 독서 ----------
 
 const NEW_BOOK = '__new__';
@@ -553,6 +590,7 @@ function setBar(bar, page, total) {
 /** 진행 중 계획 — 독서면 책 진행률을 붙인다 */
 function planText() {
 	const label = session?.label || '';
+	if (session?.tag === 'hobby') return label ? `${hobbyEmoji(hobbyKind(label))} ${label}` : label;
 	if (session?.tag !== 'reading') return label;
 	const book = bookOf(readingTitle(label));
 	const progress = book ? progressText(book.page, book.totalPages) : '';
@@ -561,6 +599,7 @@ function planText() {
 
 /** 쉬는 중 + 📖 독서 → 계획 칸 대신 책 고르기. 읽던 책(완독 전)이 기본 */
 function renderBookForm() {
+	renderHobbyForm();
 	const reading = selectedTag === 'reading';
 	$('book-form').hidden = !reading;
 	$('plan').hidden = reading;
@@ -596,6 +635,10 @@ $('book').addEventListener('change', () => {
 
 /** 시작할 계획 — 독서면 고른 책 제목 (새 책·전체 쪽수는 먼저 저장) */
 async function startLabel() {
+	if (selectedTag === 'hobby') {
+		chrome.storage.local.set({ hobbyKind: hobbyChoice });
+		return hobbyLabel(hobbyChoice, $('plan').value.trim());
+	}
 	if (selectedTag !== 'reading') return $('plan').value.trim();
 
 	const isNew = $('book').value === NEW_BOOK;
