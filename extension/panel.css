@@ -433,3 +433,24 @@ button.outline {
 .check input {
 	width: auto;
 }
+
+/* 취미 종류 — 하나만 고르는 칩 */
+.hobby-kinds {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+}
+
+.hobby-kinds .chip {
+	padding: 5px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	color: var(--muted);
+}
+
+.hobby-kinds .chip[aria-checked='true'] {
+	border-color: var(--accent);
+	background: var(--accent-soft);
+	color: var(--fg);
+	font-weight: 600;
+}

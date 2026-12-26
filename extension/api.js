@@ -184,6 +184,32 @@ export async function api(path, { method = 'GET', body, account } = {}) {
 /** 서버 카테고리(SESSION_TAGS) 값별 아이콘 */
 export const TAG_ICONS = { study: '📚', side: '💻', reading: '📖', exercise: '🏃', hobby: '🎨', etc: '✨' };
 
+/** 취미 종류 — 라벨 앞머리 이름 (서버 src/services/hobby.ts HOBBY_KINDS 와 같은 이름). 마지막 '그 외'는 앞머리를 붙이지 않는다 */
+export const HOBBY_KINDS = [
+	{ name: '그림', emoji: '🖌️' },
+	{ name: '악기', emoji: '🎹' },
+	{ name: '글쓰기', emoji: '✍️' },
+	{ name: '만들기', emoji: '🧶' },
+	{ name: '사진', emoji: '📷' },
+	{ name: '그 외', emoji: '✨' },
+];
+export const HOBBY_OTHER = '그 외';
+
+/** 라벨 첫 줄 앞머리의 취미 종류 ("그림 · 풍경 스케치" → 그림). 없으면 '그 외' */
+export function hobbyKind(label) {
+	const first = (label || '').split('\n')[0].trim();
+	const kind = HOBBY_KINDS.find(({ name }) => name !== HOBBY_OTHER && (first === name || new RegExp(`^${name}\\s*·`).test(first)));
+	return kind?.name || HOBBY_OTHER;
+}
+
+/** 종류 + 계획 → 라벨. "그림" / "그림 · 풍경 스케치" / 그 외면 계획 그대로 */
+export function hobbyLabel(kind, plan) {
+	if (!kind || kind === HOBBY_OTHER) return plan;
+	return plan ? `${kind} · ${plan}` : kind;
+}
+
+export const hobbyEmoji = (name) => HOBBY_KINDS.find((k) => k.name === name)?.emoji || '✨';
+
 /** 독서 라벨 "심판 p176 완독" → "심판" (서버 parseReadingLabel 과 같은 표기) */
 export function readingTitle(label) {
 	return (label || '')

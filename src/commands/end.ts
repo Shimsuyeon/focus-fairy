@@ -8,7 +8,8 @@ import { formatTime, formatDuration, parseDuration, calcLunchDeduction } from '.
 import { getDateKey, isCurrentWeek, isAprilFools } from '../utils/date';
 import { getWeekTotalForDate } from '../services/session';
 import { applyEndStatus } from '../services/slackStatus';
-import { ENCOURAGEMENTS, APRIL_FOOLS_ENCOURAGEMENTS, SESSION_TAGS } from '../constants/messages';
+import { ENCOURAGEMENTS, APRIL_FOOLS_ENCOURAGEMENTS } from '../constants/messages';
+import { categoryLabel } from '../services/hobby';
 import { buildFinalChecklistBlocks } from '../interactions';
 import { getWorkspaceSettings, getUserTimezoneInfo } from './settings';
 import { recordReading } from '../services/books';
@@ -110,7 +111,7 @@ export async function completeEndSession(
 	await applyEndStatus(env, teamId, userId, { dayTotalMs, isToday: sessionDate === getDateKey(now), now });
 
 	if (messageTs && msgChannelId && label && checked) {
-		const tagLabel = tag ? (SESSION_TAGS.find(t => t.value === tag)?.label || '기타') : undefined;
+		const tagLabel = categoryLabel(tag, label);
 		const items = label.split('\n').filter((l: string) => l.trim()).map((l: string) => l.trim());
 		const finalBlocks = buildFinalChecklistBlocks(userId, startTime, items, checked, tagLabel, { timezone: tz || 'Asia/Seoul', showLabel: showLabel || false });
 		await updateMessage(env, teamId, msgChannelId, messageTs, '', finalBlocks);
@@ -122,7 +123,7 @@ export async function completeEndSession(
 	const messages = isAprilFoolsTeam ? APRIL_FOOLS_ENCOURAGEMENTS : ENCOURAGEMENTS;
 	const randomMsg = messages[Math.floor(Math.random() * messages.length)];
 
-	const tagLabel = tag ? (SESSION_TAGS.find(t => t.value === tag)?.label || '기타') : undefined;
+	const tagLabel = categoryLabel(tag, label);
 	const deductionParts: string[] = [];
 	if (totalPauseDuration > 0) deductionParts.push(`휴식 ${formatDuration(totalPauseDuration)}`);
 	if (lunchDeducted && lunchDeducted > 0) deductionParts.push(`점심 ${formatDuration(lunchDeducted)}`);

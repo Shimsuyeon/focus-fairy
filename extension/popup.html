@@ -61,6 +61,7 @@
 				</section>
 
 				<section id="idle-form" class="form" hidden>
+					<div id="hobby-form" class="hobby-kinds" role="radiogroup" aria-label="취미 종류" hidden></div>
 					<textarea id="plan" rows="2" placeholder="오늘의 계획 (선택, 줄바꿈으로 여러 개)"></textarea>
 					<div id="book-form" class="book-form" hidden>
 						<label class="inline">
@@ -227,6 +228,14 @@
 					</div>
 					<ul id="book-list" class="book-list"></ul>
 					<p id="reading-finished" class="muted" hidden></p>
+				</section>
+
+				<section id="hobby-card" class="card" hidden>
+					<div class="reading-head">
+						<h2>🎨 취미</h2>
+						<span id="hobby-summary" class="muted"></span>
+					</div>
+					<ul id="hobby-list" class="tag-list"></ul>
 				</section>
 
 				<section class="card">
