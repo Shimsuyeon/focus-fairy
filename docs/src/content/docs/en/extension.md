@@ -107,8 +107,9 @@ The book list is built from your past reading records (`title p page`). Starting
 
 ### 🎨 Hobby
 
-Tap 🎨 **Hobby** and kind buttons appear above the plan box: 🖌️ 그림 (drawing) · 🎹 악기 (instrument) · ✍️ 글쓰기 (writing) · 🧶 만들기 (crafts) · 📷 사진 (photo) · ✨ 그 외 (other). Pick one; the kind you chose last time is selected by default.
+Tap 🎨 **Hobby** and kind buttons appear below the categories: 🖌️ 그림 (drawing) · 🎹 악기 (instrument) · ✍️ 글쓰기 (writing) · 🧶 만들기 (crafts) · 📷 사진 (photo) · ✨ 그 외 (other). Pick one; the kind you chose last time is selected by default.
 
+- While focusing, tap a kind to switch right away (`그림 · 크로키` → `악기 · 크로키`). Switching to 🎨 Hobby from another category while focusing adds the kind you picked last.
 - The plan is optional. Left empty it's recorded as `그림`; with a plan it becomes `그림 · 풍경 스케치`.
 - Slack messages show the kind too, like `카테고리: 취미 · 그림`.
 - Starting in Slack with the Hobby category and a plan like `악기 · 쇼팽` groups into the same kind. Records that don't start with a kind name count as **그 외** (other).
