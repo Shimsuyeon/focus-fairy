@@ -437,6 +437,7 @@ button.outline {
 /* 취미 종류 — 하나만 고르는 칩 */
 .hobby-kinds {
 	display: flex;
+	margin-top: 8px;
 	flex-wrap: wrap;
 	gap: 6px;
 }

@@ -208,6 +208,13 @@ export function hobbyLabel(kind, plan) {
 	return plan ? `${kind} · ${plan}` : kind;
 }
 
+/** 라벨 앞머리의 종류를 뗀 계획 ("그림 · 풍경 스케치" → "풍경 스케치", "그림" → "") */
+export function stripHobbyKind(label) {
+	const kind = hobbyKind(label);
+	if (kind === HOBBY_OTHER) return label || '';
+	return (label || '').replace(new RegExp(`^\\s*${kind}\\s*(?:·\\s*)?`), '');
+}
+
 export const hobbyEmoji = (name) => HOBBY_KINDS.find((k) => k.name === name)?.emoji || '✨';
 
 /** 독서 라벨 "심판 p176 완독" → "심판" (서버 parseReadingLabel 과 같은 표기) */

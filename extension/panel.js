@@ -27,6 +27,7 @@ import {
 	hobbyKind,
 	hobbyLabel,
 	hobbyEmoji,
+	stripHobbyKind,
 } from './api.js';
 
 const $ = (id) => document.getElementById(id);
@@ -383,7 +384,12 @@ $('tags').addEventListener('click', (e) => {
 	}
 
 	run(button, async () => {
-		const data = await api('/api/session/update', { method: 'POST', body: { tag: session.tag === value ? null : value } });
+		const tag = session.tag === value ? null : value;
+		const body = { tag };
+		// 취미로 바꾸면 지난번 종류를 앞에 붙이고, 취미에서 벗어나면 뗀다
+		if (tag === 'hobby') body.label = hobbyLabel(hobbyChoice, stripHobbyKind(session.label));
+		else if (session.tag === 'hobby') body.label = stripHobbyKind(session.label);
+		const data = await api('/api/session/update', { method: 'POST', body });
 		await setSession(data.session);
 	});
 });
@@ -550,19 +556,24 @@ $('btn-end-cancel').addEventListener('click', () => {
 
 // ---------- 취미 ----------
 
-/** 쉬는 중 + 🎨 취미 → 계획 칸 위에 종류 버튼 (하나 선택, 지난번 종류가 기본) */
+/**
+ * 🎨 취미 → 카테고리 아래 종류 버튼 (하나 선택).
+ * 쉬는 중엔 시작할 종류(지난번 종류가 기본), 집중 중엔 지금 라벨의 종류 — 누르면 바로 바뀐다.
+ */
 function renderHobbyForm() {
-	const hobby = selectedTag === 'hobby' && (!session || session.state === 'idle');
+	const active = session && session.state !== 'idle';
+	const hobby = active ? session.tag === 'hobby' : selectedTag === 'hobby';
 	$('hobby-form').hidden = !hobby;
-	$('plan').placeholder = hobby ? '무엇을 할지 (선택)' : '오늘의 계획 (선택, 줄바꿈으로 여러 개)';
+	$('plan').placeholder = hobby && !active ? '무엇을 할지 (선택)' : '오늘의 계획 (선택, 줄바꿈으로 여러 개)';
 	if (!hobby) return;
+	const current = active ? hobbyKind(session.label) : hobbyChoice;
 	$('hobby-form').replaceChildren(
 		...HOBBY_KINDS.map(({ name, emoji }) => {
 			const button = document.createElement('button');
 			button.className = 'chip';
 			button.role = 'radio';
 			button.dataset.kind = name;
-			button.setAttribute('aria-checked', String(hobbyChoice === name));
+			button.setAttribute('aria-checked', String(current === name));
 			button.textContent = `${emoji} ${name}`;
 			return button;
 		})
@@ -573,7 +584,17 @@ $('hobby-form').addEventListener('click', (e) => {
 	const button = e.target.closest('.chip');
 	if (!button) return;
 	hobbyChoice = button.dataset.kind;
-	renderHobbyForm();
+	chrome.storage.local.set({ hobbyKind: hobbyChoice });
+	if (!session || session.state === 'idle') {
+		renderHobbyForm();
+		return;
+	}
+	if (hobbyKind(session.label) === hobbyChoice) return;
+	run(button, async () => {
+		const label = hobbyLabel(hobbyChoice, stripHobbyKind(session.label));
+		const data = await api('/api/session/update', { method: 'POST', body: { label } });
+		await setSession(data.session);
+	});
 });
 
 // ---------- 독서 ----------
