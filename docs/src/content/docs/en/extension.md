@@ -89,6 +89,7 @@ The team list shows **only the category**, never the plans people wrote.
 | Fruits | Days you focused this month and your 🔥 streak |
 | Chart | **Daily** — bars per day, **Cumulative** — running total this month. Hover for each day's values |
 | 📖 Reading | Pages read and books finished this month, progress on the books you're reading |
+| 🎨 Hobby | This month's hobby time by kind (drawing, instrument, …) and share |
 | Categories | Time and share per category this month |
 
 Use ‹ › to look at previous months.
@@ -103,6 +104,14 @@ For the 📖 Reading category you **pick a book and only enter the page when you
 4. Records are saved as `심판 p176` or `심판 p320 완독`, so Slack messages and reports show them as before.
 
 The book list is built from your past reading records (`title p page`). Starting in Slack with the Reading category and a plan like `Demian p40` also counts. Pages read in reading stats are counted from sessions recorded with this feature.
+
+### 🎨 Hobby
+
+Tap 🎨 **Hobby** and kind buttons appear above the plan box: 🖌️ 그림 (drawing) · 🎹 악기 (instrument) · ✍️ 글쓰기 (writing) · 🧶 만들기 (crafts) · 📷 사진 (photo) · ✨ 그 외 (other). Pick one; the kind you chose last time is selected by default.
+
+- The plan is optional. Left empty it's recorded as `그림`; with a plan it becomes `그림 · 풍경 스케치`.
+- Slack messages show the kind too, like `카테고리: 취미 · 그림`.
+- Starting in Slack with the Hobby category and a plan like `악기 · 쇼팽` groups into the same kind. Records that don't start with a kind name count as **그 외** (other).
 
 ### Set a monthly goal
 

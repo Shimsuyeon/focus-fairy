@@ -9,6 +9,7 @@ import { getUserName } from '../utils/slack';
 import { getTodayKey, getDateKey } from '../utils/date';
 import { SESSION_TAGS } from '../constants/messages';
 import { pagesRead } from '../services/books';
+import { parseHobbyKind } from '../services/hobby';
 
 const MAX_TEAM_MEMBERS = 50;
 const NAME_CACHE_TTL = 24 * 60 * 60; // 초
@@ -99,6 +100,8 @@ export interface MonthStats {
 	byTag: Record<string, number>;
 	/** 독서: 이 달에 읽은 쪽수, 완독한 책 (완독한 순서) */
 	reading: { pages: number; finished: string[] };
+	/** 취미: 종류별 시간 (라벨 앞머리 기준, 없으면 '그 외') */
+	hobby: Record<string, number>;
 }
 
 /** 월별 일 단위 집중 시간 (YYYY-MM, 기본 이번 달 KST) */
@@ -118,11 +121,16 @@ export async function getMonthStats(env: Env, { teamId, userId }: ApiIdentity, m
 
 	const byTag: Record<string, number> = {};
 	const reading = { pages: 0, finished: [] as string[] };
+	const hobby: Record<string, number> = {};
 	const days = dates.map((date, i) => {
 		const mine = perDay[i].filter((s) => s.userId === userId);
 		for (const s of mine) {
 			const tag = s.tag || 'none';
 			byTag[tag] = (byTag[tag] || 0) + s.duration;
+			if (s.tag === 'hobby') {
+				const kind = parseHobbyKind(s.label);
+				hobby[kind] = (hobby[kind] || 0) + s.duration;
+			}
 			reading.pages += pagesRead(s.book);
 			if (s.book?.finished && !reading.finished.includes(s.book.title)) reading.finished.push(s.book.title);
 		}
@@ -137,6 +145,7 @@ export async function getMonthStats(env: Env, { teamId, userId }: ApiIdentity, m
 		goalMs: goal ? Number(goal) : null,
 		byTag,
 		reading,
+		hobby,
 	};
 }
 

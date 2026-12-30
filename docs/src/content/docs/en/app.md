@@ -40,8 +40,9 @@ Everything in the [Chrome extension popup](/en/extension/) in a single column th
 
 - **Top**: current state and a big clock, categories, plan, channel for messages, teammates focusing today
 - For 📖 **Reading**, you pick a book instead of writing a plan, and only enter the page on the number pad when you end ([Reading](/en/extension/#-reading))
+- For 🎨 **Hobby**, tap a kind like drawing or instrument ([Hobby](/en/extension/#-hobby))
 - The **start / pause / end buttons** stick to the bottom of the screen
-- **Below**: this month's tree, monthly goal, daily and cumulative charts, reading progress, category breakdown
+- **Below**: this month's tree, monthly goal, daily and cumulative charts, reading progress, hobby time by kind, category breakdown
 
 When you reopen the app or come back from another app, changes made in Slack show up right away.
 

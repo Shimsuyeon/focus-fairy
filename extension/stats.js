@@ -3,7 +3,7 @@
  * 왼쪽 칸(panel.js)에서 워크스페이스를 바꾸거나 세션을 바꾸면 storage 변경으로 따라간다.
  */
 
-import { api, getAccounts, focusedMs, formatDuration, progressText } from './api.js';
+import { api, getAccounts, focusedMs, formatDuration, progressText, hobbyEmoji } from './api.js';
 
 const $ = (id) => document.getElementById(id);
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -106,6 +106,7 @@ function render() {
 	renderTiles(c);
 	renderChart(c);
 	renderReading(c);
+	renderHobby();
 	renderTags(c);
 }
 
@@ -468,14 +469,29 @@ function renderReading(c) {
 
 function renderTags() {
 	const entries = Object.entries(stats.byTag).sort((a, b) => b[1] - a[1]);
-	const top = entries[0]?.[1] || 1;
 	$('tag-empty').hidden = entries.length > 0;
-	$('tag-list').replaceChildren(
-		...entries.map(([tag, ms]) => {
+	renderBars($('tag-list'), entries, stats.totalMs, (tag) => (tag === 'none' ? '카테고리 없음' : tagLabels[tag] || tag));
+}
+
+/** 🎨 취미 — 종류별 시간 (취미 기록이 있는 달만) */
+function renderHobby() {
+	const entries = Object.entries(stats.hobby || {}).sort((a, b) => b[1] - a[1]);
+	const total = entries.reduce((sum, [, ms]) => sum + ms, 0);
+	$('hobby-card').hidden = !entries.length;
+	if (!entries.length) return;
+	$('hobby-summary').textContent = `총 ${formatDuration(total)}`;
+	renderBars($('hobby-list'), entries, total, (kind) => `${hobbyEmoji(kind)} ${kind}`);
+}
+
+/** 이름 · 막대 · 시간(비율) 목록 */
+function renderBars(list, entries, total, labelOf) {
+	const top = entries[0]?.[1] || 1;
+	list.replaceChildren(
+		...entries.map(([key, ms]) => {
 			const li = document.createElement('li');
 			li.className = 'tag-row';
 			const name = document.createElement('span');
-			name.textContent = tag === 'none' ? '카테고리 없음' : tagLabels[tag] || tag;
+			name.textContent = labelOf(key);
 			const track = document.createElement('div');
 			track.className = 'bar-track';
 			const fill = document.createElement('div');
@@ -484,7 +500,7 @@ function renderTags() {
 			track.append(fill);
 			const amount = document.createElement('span');
 			amount.className = 'amount';
-			amount.textContent = `${formatDuration(ms)} · ${Math.round((ms / stats.totalMs) * 100)}%`;
+			amount.textContent = `${formatDuration(ms)} · ${Math.round((ms / total) * 100)}%`;
 			li.append(name, track, amount);
 			return li;
 		})

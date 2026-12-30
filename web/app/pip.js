@@ -16,6 +16,8 @@ import {
 	readingTitle,
 	progressText,
 	TAG_ICONS,
+	hobbyKind,
+	hobbyEmoji,
 } from './api.js';
 
 const REFRESH_MS = 30 * 1000;
@@ -284,8 +286,9 @@ function render() {
 	root.replaceChildren(...children.filter(Boolean));
 }
 
-/** 독서면 책 진행률을 붙인다 */
+/** 독서면 책 진행률, 취미면 종류 아이콘을 붙인다 */
 function planText() {
+	if (session.tag === 'hobby') return `${hobbyEmoji(hobbyKind(session.label))} ${session.label}`;
 	if (session.tag !== 'reading') return session.label;
 	const book = books.find((b) => b.title === readingTitle(session.label));
 	const progress = book ? progressText(book.page, book.totalPages) : '';
